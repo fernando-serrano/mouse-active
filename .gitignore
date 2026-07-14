@@ -1,0 +1,14 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environment (rebuild from vendor/wheels or requirements.txt)
+.venv/
+
+# Agent tooling (local only)
+.atl/
+
+# OS / editor cruft
+Thumbs.db
+.DS_Store
