@@ -1,6 +1,6 @@
 # Mouse Active
 
-Mantiene Windows despierto y mueve el mouse cada 10 minutos. Al iniciar, el script pregunta en la terminal por cuanto tiempo debe permanecer encendido; al cumplirse ese tiempo, apaga el equipo automaticamente.
+Mantiene Windows despierto y mueve el mouse cada 5 minutos. Al iniciar, el script pregunta en la terminal por cuanto tiempo debe permanecer encendido; al cumplirse ese tiempo, apaga el equipo automaticamente.
 
 ## Configurar
 
