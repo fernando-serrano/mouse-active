@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import subprocess
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -14,6 +15,8 @@ DEFAULT_MOVE_INTERVAL_SECONDS = 10 * 60
 DEFAULT_MOVE_DISTANCE_PIXELS = 80
 DEFAULT_TARGET_HOUR = 0
 DEFAULT_TARGET_MINUTE = 30
+DEFAULT_DURATION_MINUTES = 0
+SHUTDOWN_WARNING_SECONDS = 30
 
 ES_CONTINUOUS = 0x80000000
 ES_DISPLAY_REQUIRED = 0x00000002
@@ -65,6 +68,14 @@ def allow_windows_sleep_again() -> None:
     ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS)
 
 
+def shutdown_windows(warning_seconds: int) -> None:
+    print(f"Apagando el equipo en {warning_seconds} segundos...")
+    subprocess.run(
+        ["shutdown", "/s", "/t", str(warning_seconds)],
+        check=False,
+    )
+
+
 def move_mouse(distance_pixels: int) -> None:
     current_x, current_y = pyautogui.position()
     pyautogui.moveRel(distance_pixels, 0, duration=0.2)
@@ -85,29 +96,44 @@ def main() -> None:
         "MOVE_DISTANCE_PIXELS",
         DEFAULT_MOVE_DISTANCE_PIXELS,
     )
-    target_hour = env_int("TARGET_HOUR", DEFAULT_TARGET_HOUR)
-    target_minute = env_int("TARGET_MINUTE", DEFAULT_TARGET_MINUTE)
+    duration_minutes = env_int("DURATION_MINUTES", DEFAULT_DURATION_MINUTES)
 
-    end_at = next_day_target(datetime.now(), target_hour, target_minute)
+    if duration_minutes > 0:
+        end_at = datetime.now() + timedelta(minutes=duration_minutes)
+        shutdown_on_finish = True
+    else:
+        target_hour = env_int("TARGET_HOUR", DEFAULT_TARGET_HOUR)
+        target_minute = env_int("TARGET_MINUTE", DEFAULT_TARGET_MINUTE)
+        end_at = next_day_target(datetime.now(), target_hour, target_minute)
+        shutdown_on_finish = False
+
     pyautogui.FAILSAFE = True
 
     print(f"Mouse activo hasta: {end_at:%Y-%m-%d %H:%M}")
     print(f"Intervalo entre movimientos: {move_interval_seconds} segundos")
     print(f"Distancia del movimiento: {move_distance_pixels} pixeles")
+    if shutdown_on_finish:
+        print("Al llegar a esa hora, el equipo se apagara automaticamente.")
     print("Mueve el mouse a una esquina de la pantalla para detener por seguridad.")
 
     keep_windows_awake()
+
+    finished_naturally = False
 
     try:
         while datetime.now() < end_at:
             move_mouse(move_distance_pixels)
             print(f"Movimiento realizado: {datetime.now():%Y-%m-%d %H:%M:%S}")
             time.sleep(move_interval_seconds)
+        finished_naturally = True
     except KeyboardInterrupt:
         print("Ejecucion detenida por el usuario.")
     finally:
         allow_windows_sleep_again()
         print("Finalizado. Windows puede suspender la pantalla nuevamente.")
+
+    if finished_naturally and shutdown_on_finish:
+        shutdown_windows(SHUTDOWN_WARNING_SECONDS)
 
 
 if __name__ == "__main__":
