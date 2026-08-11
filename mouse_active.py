@@ -15,7 +15,6 @@ DEFAULT_MOVE_INTERVAL_SECONDS = 10 * 60
 DEFAULT_MOVE_DISTANCE_PIXELS = 80
 DEFAULT_TARGET_HOUR = 0
 DEFAULT_TARGET_MINUTE = 30
-DEFAULT_DURATION_MINUTES = 0
 SHUTDOWN_WARNING_SECONDS = 30
 
 ES_CONTINUOUS = 0x80000000
@@ -48,6 +47,49 @@ def env_int(name: str, default: int) -> int:
     except ValueError:
         print(f"Valor invalido para {name}: {value!r}. Se usara {default}.")
         return default
+
+
+def parse_duration_to_minutes(raw: str) -> int | None:
+    raw = raw.strip().lower().replace(",", ".")
+
+    if not raw:
+        return None
+
+    if raw.endswith("h"):
+        try:
+            return round(float(raw[:-1]) * 60)
+        except ValueError:
+            return None
+
+    if raw.endswith("m"):
+        raw = raw[:-1]
+
+    try:
+        minutes = round(float(raw))
+    except ValueError:
+        return None
+
+    return minutes if minutes > 0 else None
+
+
+def prompt_duration_minutes() -> int:
+    print()
+    print("Cuanto tiempo quieres que el equipo permanezca encendido?")
+    print("Ejemplos: 90 o 90m (minutos), 2h o 2.5h (horas).")
+    print("Deja vacio para usar la hora fija de .env (TARGET_HOUR/TARGET_MINUTE) sin apagado automatico.")
+
+    while True:
+        raw = input("> ")
+
+        if not raw.strip():
+            return 0
+
+        minutes = parse_duration_to_minutes(raw)
+
+        if minutes is not None:
+            return minutes
+
+        print("Valor invalido. Intenta de nuevo (ej: 90m, 2h) o Enter para omitir.")
 
 
 def next_day_target(now: datetime, target_hour: int, target_minute: int) -> datetime:
@@ -96,7 +138,7 @@ def main() -> None:
         "MOVE_DISTANCE_PIXELS",
         DEFAULT_MOVE_DISTANCE_PIXELS,
     )
-    duration_minutes = env_int("DURATION_MINUTES", DEFAULT_DURATION_MINUTES)
+    duration_minutes = prompt_duration_minutes()
 
     if duration_minutes > 0:
         end_at = datetime.now() + timedelta(minutes=duration_minutes)
